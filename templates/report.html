@@ -511,6 +511,7 @@
 
       if (data.success) {
         document.getElementById('refNumber').textContent = data.referenceId;
+        document.querySelector('.track-btn').href = `/status?ref=${data.referenceId}`;
         document.getElementById('successScreen').classList.add('show');
       } else {
         showToast('❌ Submission failed. Please try again.');

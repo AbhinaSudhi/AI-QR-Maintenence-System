@@ -1,0 +1,44 @@
+{% extends 'worker_base.html' %}
+
+{% block title %}Register Profile{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+    <h1 class="auth-title">Join FixIt Team</h1>
+    <p class="auth-sub">Create your worker profile to start receiving tasks.</p>
+    
+    <form method="POST">
+        {% csrf_token %}
+        <div class="input-group">
+            <label class="input-label" for="username">Choose a Username</label>
+            <input type="text" id="username" name="username" class="input-field" required>
+        </div>
+        
+        <div class="input-group">
+            <label class="input-label" for="password">Create a Password</label>
+            <input type="password" id="password" name="password" class="input-field" required>
+        </div>
+        
+        <div class="input-group">
+            <label class="input-label" for="phone">Phone Number</label>
+            <input type="tel" id="phone" name="phone" class="input-field" required>
+        </div>
+        
+        <div class="input-group">
+            <label class="input-label" for="specialization">Your Specialization</label>
+            <select id="specialization" name="specialization" class="input-field">
+                <option value="Plumbing">Plumbing</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Carpentry">Carpentry</option>
+                <option value="Appliance">Appliance Maintenance</option>
+                <option value="General" selected>General Maintenance</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+        
+        <button type="submit" class="btn">Create Account</button>
+    </form>
+    
+    <a href="{% url 'worker_login' %}" class="auth-link">Already a worker? <span>Log In</span></a>
+</div>
+{% endblock %}

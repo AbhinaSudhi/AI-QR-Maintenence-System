@@ -1,0 +1,27 @@
+{% extends 'worker_base.html' %}
+
+{% block title %}Log In{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+    <h1 class="auth-title">Welcome Back</h1>
+    <p class="auth-sub">Log in to view your assigned complaints.</p>
+    
+    <form method="POST">
+        {% csrf_token %}
+        <div class="input-group">
+            <label class="input-label" for="username">Username</label>
+            <input type="text" id="username" name="username" class="input-field" required>
+        </div>
+        
+        <div class="input-group">
+            <label class="input-label" for="password">Password</label>
+            <input type="password" id="password" name="password" class="input-field" required>
+        </div>
+        
+        <button type="submit" class="btn">Login Securely</button>
+    </form>
+    
+    <a href="{% url 'worker_register' %}" class="auth-link">New worker? <span>Register here</span></a>
+</div>
+{% endblock %}

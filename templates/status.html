@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Maintenance Issue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2330;
+      --border: #30363d;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59,130,246,0.12);
+      --green: #22c55e;
+      --green-soft: rgba(34,197,94,0.12);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #e6edf3;
+      --text-muted: #7d8590;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; padding: 0 0 80px; }
+
+    .header {
+      background: linear-gradient(135deg, #1a2744 0%, #0d1f3c 100%);
+      padding: 28px 20px 24px; border-bottom: 1px solid var(--border);
+      position: relative; overflow: hidden;
+    }
+    .header-inner { max-width: 480px; margin: 0 auto; position: relative; }
+    .header-title { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; margin: 12px 0 4px; }
+    .header-sub { font-size: 13px; color: var(--text-muted); }
+
+    .main { max-width: 480px; margin: 0 auto; padding: 20px 16px; }
+
+    .input-field {
+      width: 100%; background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 15px; margin-bottom: 12px;
+      transition: border-color .2s; outline: none; text-transform: uppercase;
+    }
+    .input-field:focus { border-color: var(--accent); }
+
+    .btn {
+      width: 100%; padding: 16px; background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius); font-family: 'Sora', sans-serif;
+      font-size: 16px; font-weight: 700; cursor: pointer; transition: all .2s; margin-top: 10px;
+    }
+    .btn:hover { background: #2563eb; }
+
+    .result-card {
+      margin-top: 24px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; display: none;
+    }
+    .result-card.show { display: block; animation: fadeIn .4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .status-badge {
+      display: inline-block; padding: 6px 12px; border-radius: 100px; font-size: 12px; font-weight: 600; margin-bottom: 16px; text-transform: uppercase;
+    }
+    .status-pending { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid var(--amber); }
+    .status-progress { background: var(--accent-soft); color: #93c5fd; border: 1px solid var(--accent); }
+    .status-resolved { background: var(--green-soft); color: var(--green); border: 1px solid var(--green); }
+
+    .detail-row { margin-bottom: 12px; }
+    .detail-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .detail-value { font-size: 15px; font-weight: 500; }
+
+    /* Worker Table styles */
+    .worker-table {
+      width: 100%; border-collapse: collapse; margin-top: 20px;
+      background: var(--surface2); border-radius: 8px; overflow: hidden;
+    }
+    .worker-table th, .worker-table td {
+      padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .worker-table th { background: rgba(0,0,0,0.2); font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .worker-table tr:last-child td { border-bottom: none; }
+
+    /* error toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #3d1a1a; border: 1px solid var(--red); color: #fca5a5;
+      border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 500;
+      white-space: nowrap; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <h1 class="header-title">Track Status</h1>
+    <p class="header-sub">Enter your Reference Number to track your complaint.</p>
+  </div>
+</div>
+
+<div class="main">
+  <input type="text" class="input-field" id="refInput" placeholder="Enter Reference (e.g., A1B2C3D4)">
+  <button class="btn" onclick="checkStatus()">🔍 Show Me Status</button>
+
+  <div class="result-card" id="resultCard">
+    <div id="statusBadge" class="status-badge status-pending">Pending</div>
+    
+    <div class="detail-row">
+      <div class="detail-label">Issue Category</div>
+      <div class="detail-value" id="resCategory">-</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Flat/Unit</div>
+      <div class="detail-value" id="resFlat">-</div>
+    </div>
+
+    <!-- Worker Details Table -->
+    <table class="worker-table">
+      <thead>
+        <tr>
+          <th>Worker Name</th>
+          <th>Contact Number</th>
+          <th>Est. Arrival</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td id="tableWorkerName">In Progress</td>
+          <td id="tableWorkerNum">In Progress</td>
+          <td id="tableWorkerTime">In Progress</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  async function checkStatus() {
+    const ref = document.getElementById('refInput').value.trim().toUpperCase();
+    if (!ref) return showToast('⚠️ Please enter a reference number.');
+
+    try {
+      const res = await fetch(`/api/status/${ref}`);
+      if (!res.ok) {
+        if (res.status === 404) return showToast('❌ Reference not found.');
+        throw new Error('Server error');
+      }
+      const data = await res.json();
+      if (data.success) {
+        const c = data.complaint;
+        
+        // Setup status badge
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = c.status;
+        badge.className = 'status-badge';
+        if (c.status === 'Resolved') badge.classList.add('status-resolved');
+        else if (c.status === 'In Progress') badge.classList.add('status-progress');
+        else badge.classList.add('status-pending');
+
+        document.getElementById('resCategory').textContent = c.aiCategory || c.category;
+        document.getElementById('resFlat').textContent = c.flatId;
+
+        // Worker details display - defaulting to "In Progress" if empty
+        document.getElementById('tableWorkerName').textContent = c.workerName || 'In Progress';
+        document.getElementById('tableWorkerNum').textContent = c.workerPhone || 'In Progress';
+        
+        let arrTimeStr = 'In Progress';
+        if (c.workerArrivalTime) {
+          const dt = new Date(c.workerArrivalTime);
+          arrTimeStr = dt.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+        }
+        document.getElementById('tableWorkerTime').textContent = arrTimeStr;
+
+        document.getElementById('resultCard').classList.add('show');
+      }
+    } catch (err) {
+      showToast('❌ Failed to connect to server.');
+    }
+  }
+
+  // Auto-fetch if reference is in URL
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (ref) {
+      document.getElementById('refInput').value = ref;
+      checkStatus();
+    }
+  });
+</script>
+
+</body>
+</html>

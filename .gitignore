@@ -7,6 +7,14 @@ db.sqlite3
 media/
 .env
 uploads/
+complaints/
+
+# AI Models
+model/
+*.h5
+
+# Firebase Secrets
+serviceAccountKey.json
 
 # Python
 venv/

@@ -1,11 +1,18 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 from django.http import HttpResponse, JsonResponse
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from .models import Complaint
 import qrcode
 import base64
 from io import BytesIO
+import os
+from .ai_classifier import predict_issue
+from .notifications import send_worker_notification
 
 @api_view(['POST'])
 def submit_report(request):
@@ -19,13 +26,31 @@ def submit_report(request):
             floor=data.get('floor', ''),
             owner_name=data.get('ownerName', ''),
             owner_phone=data.get('ownerPhone', ''),
-            category=data.get('category', 'Auto-detected'),
+            issue_category='Auto-detected',
+            ai_confidence=0.0,
             urgency=data.get('urgency'),
             description=data.get('description', ''),
             photo=photo
         )
 
-        return Response({'success': True, 'referenceId': complaint.reference_id})
+        # Run AI prediction if photo exists
+        if complaint.photo and complaint.photo.path and os.path.exists(complaint.photo.path):
+            prediction = predict_issue(complaint.photo.path)
+            complaint.issue_category = prediction.get('category', 'unknown')
+            complaint.ai_confidence = prediction.get('confidence', 0.0)
+            complaint.save()
+
+        # Trigger Firebase Notification
+        try:
+            send_worker_notification(complaint, required_specialization=complaint.issue_category)
+        except Exception as e:
+            print("Failed to send notification:", e)
+
+        return Response({
+            'success': True, 
+            'referenceId': complaint.reference_id,
+            'issue_category': complaint.issue_category
+        })
     except Exception as e:
         print("Error submitting report:", e)
         return Response({'success': False, 'error': 'Internal Server Error'}, status=500)
@@ -39,9 +64,15 @@ def check_status(request, ref_id):
         'status': complaint.status,
         'category': complaint.category,
         'aiCategory': complaint.ai_category,
-        'createdAt': complaint.created_at.isoformat()
+        'createdAt': complaint.created_at.isoformat(),
+        'workerName': complaint.worker_name,
+        'workerPhone': complaint.worker_phone,
+        'workerArrivalTime': complaint.worker_arrival_time.isoformat() if complaint.worker_arrival_time else None,
     }
     return Response({'success': True, 'complaint': data})
+
+def serve_status(request):
+    return render(request, 'status.html')
 
 def generate_qr(request):
     flat = request.GET.get('flat', '')
@@ -145,3 +176,168 @@ def generate_qr(request):
     </html>
     """
     return HttpResponse(html)
+
+# ==========================================
+# WORKER PORTAL VIEWS
+# ==========================================
+
+from .models import WorkerProfile
+from django.utils import timezone
+import datetime
+
+def worker_register(request):
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        phone = request.POST.get('phone', '')
+        specialization = request.POST.get('specialization', 'General')
+
+        if User.objects.filter(username=username).exists():
+            messages.error(request, 'Username already exists.')
+            return render(request, 'worker_register.html')
+        
+        user = User.objects.create_user(username=username, password=password)
+        WorkerProfile.objects.create(user=user, phone_number=phone, specialization=specialization)
+        
+        # Log them in immediately after register
+        login(request, user)
+        return redirect('worker_dashboard')
+        
+    return render(request, 'worker_register.html')
+
+def worker_login(request):
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect('worker_dashboard')
+        else:
+            messages.error(request, 'Invalid username or password.')
+            
+    return render(request, 'worker_login.html')
+
+def worker_logout(request):
+    logout(request)
+    return redirect('worker_login')
+
+@login_required(login_url='worker_login')
+def worker_dashboard(request):
+    worker = getattr(request.user, 'worker_profile', None)
+    
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        complaint_id = request.POST.get('complaint_id')
+        complaint = get_object_or_404(Complaint, id=complaint_id)
+        
+        if action == 'assign':
+            complaint.status = 'In Progress'
+            complaint.worker_profile = worker
+            complaint.worker_name = request.user.username
+            complaint.worker_phone = worker.phone_number if worker else ''
+            complaint.worker_arrival_time = timezone.now() + datetime.timedelta(hours=1)
+            complaint.save()
+            messages.success(request, f"Complaint {complaint.reference_id} assigned to you.")
+        
+        elif action == 'resolve':
+            complaint.status = 'Resolved'
+            complaint.save()
+            messages.success(request, f"Complaint {complaint.reference_id} marked as resolved.")
+            
+        return redirect('worker_dashboard')
+
+    if worker:
+        my_complaints = Complaint.objects.filter(worker_profile=worker).exclude(status='Resolved').order_by('-created_at')
+        available_complaints = Complaint.objects.filter(worker_profile__isnull=True, status='Pending').order_by('-created_at')
+    else:
+        my_complaints = None
+        available_complaints = Complaint.objects.filter(status='Pending').order_by('-created_at')
+        
+    context = {
+        'my_complaints': my_complaints,
+        'available_complaints': available_complaints,
+        'worker': worker
+    }
+    return render(request, 'worker_dashboard.html', context)
+
+# ==========================================
+# ANDROID WORKER API ENDPOINTS (JSON)
+# ==========================================
+
+@api_view(['POST'])
+def api_worker_login(request):
+    username = request.data.get('username')
+    password = request.data.get('password')
+    user = authenticate(request, username=username, password=password)
+    
+    if user:
+        worker = getattr(user, 'worker_profile', None)
+        return Response({
+            'success': True,
+            'user': {
+                'id': user.id,
+                'username': user.username,
+                'specialization': worker.specialization if worker else 'none'
+            }
+        })
+    return Response({'success': False, 'error': 'Invalid credentials'}, status=401)
+
+@api_view(['GET'])
+def api_worker_tasks(request):
+    # For now, return tasks based on specialization or general
+    # In a real app, we'd use token auth. For this prototype, we'll allow filtering by spec in params
+    specialization = request.query_params.get('specialization', 'plumber')
+    
+    # Map 'plumber' to 'plumbing' stored in issue_category if needed, 
+    # but we should probably just return tasks where specialization matches
+    tasks = Complaint.objects.filter(status='Pending').order_by('-created_at')
+    
+    # If the app sends specialization, we can filter
+    # if specialization:
+    #     tasks = tasks.filter(issue_category__icontains=specialization)
+
+    task_list = []
+    for t in tasks:
+        task_list.append({
+            'id': t.id,
+            'referenceId': t.reference_id,
+            'flatId': t.flat_id,
+            'block': t.block,
+            'description': t.description,
+            'urgency': t.urgency,
+            'category': t.issue_category,
+            'status': t.status,
+            'photoUrl': request.build_absolute_uri(t.photo.url) if t.photo else None
+        })
+    
+    return Response({'success': True, 'tasks': task_list})
+
+@api_view(['POST'])
+def api_task_accept(request):
+    complaint_id = request.data.get('complaint_id')
+    worker_id = request.data.get('worker_id')
+    
+    complaint = get_object_or_404(Complaint, id=complaint_id)
+    user = get_object_or_404(User, id=worker_id)
+    worker = getattr(user, 'worker_profile', None)
+    
+    complaint.status = 'In Progress'
+    complaint.worker_profile = worker
+    complaint.worker_name = user.username
+    complaint.worker_phone = worker.phone_number if worker else ''
+    complaint.worker_arrival_time = timezone.now() + datetime.timedelta(hours=1)
+    complaint.save()
+    
+    return Response({'success': True, 'message': 'Task accepted'})
+
+@api_view(['POST'])
+def api_task_resolve(request):
+    complaint_id = request.data.get('complaint_id')
+    complaint = get_object_or_404(Complaint, id=complaint_id)
+    
+    complaint.status = 'Resolved'
+    complaint.save()
+    
+    return Response({'success': True, 'message': 'Task resolved'})
