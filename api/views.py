@@ -17,6 +17,8 @@ def submit_report(request):
             flat_id=data.get('flatId', 'Unknown'),
             block=data.get('block', ''),
             floor=data.get('floor', ''),
+            owner_name=data.get('ownerName', ''),
+            owner_phone=data.get('ownerPhone', ''),
             category=data.get('category', 'Auto-detected'),
             urgency=data.get('urgency'),
             description=data.get('description', ''),

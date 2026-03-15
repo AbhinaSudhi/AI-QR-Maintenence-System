@@ -114,7 +114,7 @@
     .photo-zone.has-image .photo-preview { display: block; }
     .photo-zone.has-image .photo-placeholder { display: none; }
 
-    .photo-placeholder { /* removed pointer-events none to allow button clicks */ }
+
     .photo-icon, .photo-hint { pointer-events: none; }
     .photo-icon { font-size: 36px; margin-bottom: 10px; }
     .photo-hint { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
@@ -292,6 +292,22 @@
       transition: opacity .25s;
     }
     .toast.show { opacity: 1; }
+    /* ── INPUT FIELDS ── */
+    .input-field {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      margin-bottom: 12px;
+      transition: border-color .2s;
+    }
+    .input-field:focus { outline: none; border-color: var(--accent); }
+    .input-field::placeholder { color: var(--text-muted); }
+
   </style>
 </head>
 <body>
@@ -313,6 +329,11 @@
 
 <!-- MAIN FORM -->
 <div class="main" id="mainForm">
+
+  <!-- DETAILS -->
+  <p class="section-label">👤 Your Details</p>
+  <input type="text" class="input-field" id="ownerName" placeholder="Full Name" />
+  <input type="tel" class="input-field" id="ownerPhone" placeholder="Phone Number" />
 
   <!-- PHOTO -->
   <p class="section-label">📷 Photo of the Problem</p>
@@ -461,6 +482,11 @@
 
   // ── Submit
   async function submitReport() {
+    const ownerName  = document.getElementById('ownerName').value.trim();
+    const ownerPhone = document.getElementById('ownerPhone').value.trim();
+
+    if (!ownerName)        return showToast('⚠️ Please enter your name.');
+    if (!ownerPhone)       return showToast('⚠️ Please enter your phone number.');
     if (!photoFile)        return showToast('⚠️ Please add a photo of the issue.');
     if (!selectedUrgency)  return showToast('⚠️ Please select an urgency level.');
 
@@ -469,6 +495,8 @@
     btn.disabled = true;
 
     const formData = new FormData();
+    formData.append('ownerName', ownerName);
+    formData.append('ownerPhone', ownerPhone);
     formData.append('photo', photoFile);
     formData.append('flatId', flatId);
     formData.append('block', block);

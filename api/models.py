@@ -15,6 +15,8 @@ class Complaint(models.Model):
     ]
 
     reference_id = models.CharField(max_length=8, unique=True, blank=True)
+    owner_name = models.CharField(max_length=100, blank=True, null=True)
+    owner_phone = models.CharField(max_length=15, blank=True, null=True)
     flat_id = models.CharField(max_length=50, default='Unknown')
     block = models.CharField(max_length=50, blank=True)
     floor = models.CharField(max_length=50, blank=True)
