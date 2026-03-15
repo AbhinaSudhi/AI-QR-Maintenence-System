@@ -1,158 +1,123 @@
-# AI-Assisted QR Maintenance System
-## Setup & System Instructions
+# AI-Assisted QR Maintenance System (Django)
+
+An AI-powered maintenance reporting system where residents scan a QR code, fill out a form, and submit a maintenance complaint — stored directly in MySQL via Django.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.13, Django 6 |
+| Database | MySQL 8.0 |
+| API | Django REST Framework |
+| Frontend | HTML, CSS, Vanilla JavaScript |
+| QR Generator | Python `qrcode` library |
+| Public Tunnel | ngrok |
 
 ---
 
 ## Project Structure
 
 ```
-project/
-├── server.js              ← Node.js backend
-├── package.json           ← Dependencies
-├── uploads/               ← Uploaded complaint photos (auto-created)
-└── public/
-    └── report.html        ← Resident complaint page (served after QR scan)
+AI-Assisted QR maintenance/
+├── api/                  # Django app
+│   ├── models.py         # Complaint database model
+│   ├── views.py          # API endpoints (QR, submit, status)
+│   └── migrations/       # Database migrations
+├── qr_project/           # Django project config
+│   ├── settings.py       # Database, apps, static file config
+│   └── urls.py           # URL routing
+├── templates/
+│   └── report.html       # Resident-facing complaint form
+├── media/                # Uploaded complaint photos (auto-created)
+├── manage.py
+├── requirements.txt
+└── ngrok.exe             # For public URL tunneling
 ```
 
 ---
 
-## Step 1: Install Node.js
+## Setup Instructions (First Time)
 
-Download from https://nodejs.org (choose LTS version — v18 or v20).
-
----
-
-## Step 2: Start Up Instructions (After Every Restart)
-
-Every time you restart your laptop, you need to follow these two steps to get the system running locally:
-
-1. **Start the local server:**
-   Open a terminal in your project folder (`AI-Assisted QR maintenance`) and run:
-   ```bash
-   node server.js
-   ```
-
-2. **Start ngrok (for mobile testing):**
-   Open a *second* terminal in the same folder and run:
-   ```bash
-   ngrok http 3000
-   ```
-   *(or `.\ngrok.exe http 3000` depending on your setup)*
-
-> **Note:** You no longer need to update the `BASE_URL` in your `.env` file! The application automatically detects the new ngrok URL and embeds it into the QR codes dynamically.
-
----
-
-## Step 3: Install Project Dependencies
-
-Open a terminal in the project folder and run:
-
+### 1. Install Python dependencies
 ```bash
-npm install
+pip install -r requirements.txt
 ```
 
-This installs: Express (web server), Multer (file uploads), QRCode (QR generation), UUID.
+### 2. Set up MySQL Database
+Open MySQL Workbench or MySQL Shell and run:
+```sql
+CREATE DATABASE IF NOT EXISTS qrmaintenance;
+```
+
+### 3. Configure your MySQL password
+Open `qr_project/settings.py` and update the `DATABASES` block:
+```python
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'qrmaintenance',
+        'USER': 'root',
+        'PASSWORD': 'your_mysql_password_here',
+        'HOST': 'localhost',
+        'PORT': '3306',
+    }
+}
+```
+
+### 4. Apply database migrations
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+### 5. Create an Admin user (optional, for Django Admin dashboard)
+```bash
+python manage.py createsuperuser
+```
 
 ---
 
-## Step 4: Generate QR Codes for Each Flat
+## Running the Application
 
-Open this URL in your browser to download a QR code image for any flat:
+### Every time you start your computer:
 
-```
-http://localhost:3000/api/qr/generate?flat=A101&block=A&floor=1
-```
-
-Change `flat`, `block`, and `floor` for each unit.
-
-**When scanned, the QR code opens:**
-```
-http://localhost:3000/report?flat=A101&block=A&floor=1
+**Step 1 — Start the Django server:**
+```bash
+python manage.py runserver 3000
 ```
 
-The flat details are automatically filled in on the complaint form.
+**Step 2 — Start ngrok (in a separate terminal):**
+```bash
+.\ngrok.exe http 3000
+```
 
----
+**Step 3 — Generate the QR Code:**
 
-## Step 5: How the Complaint Flow Works
-
-1. Resident scans the QR code on their flat's wall
-2. Browser opens `report.html` with flat details pre-filled
-3. Resident uploads a photo (camera or gallery), selects problem type and urgency
-4. They click Submit → POST request goes to `/api/report`
-5. Server saves the complaint, assigns a worker team, returns a reference ID
-6. Resident sees confirmation screen with their reference number
+Copy your ngrok URL from the terminal (e.g. `https://xxxx.ngrok-free.dev`) and open:
+```
+https://xxxx.ngrok-free.dev/api/qr/generate?flat=A101&block=A&floor=1
+```
+Print or display this QR code for residents to scan.
 
 ---
 
 ## API Endpoints
 
-| Method | URL | What it does |
-|--------|-----|--------------|
-| GET | `/report?flat=&block=&floor=` | Opens the complaint form |
-| POST | `/api/report` | Submits a complaint with photo |
-| GET | `/api/status/:refId` | Resident checks complaint status |
-| GET | `/api/admin/complaints` | Admin views all complaints |
-| PATCH | `/api/admin/complaints/:refId` | Update complaint status |
-| GET | `/api/qr/generate?flat=&block=&floor=` | Get QR code PNG for a flat |
+| Method | URL | Description |
+|---|---|---|
+| `GET` | `/api/qr/generate?flat=A101&block=A&floor=1` | Generate QR code HTML page |
+| `POST` | `/api/report` | Submit a maintenance complaint |
+| `GET` | `/api/status/<referenceId>` | Check complaint status |
+| `GET` | `/admin/` | Django Admin dashboard |
+| `GET` | `/report?flat=A101&block=A&floor=1` | Resident complaint form |
 
 ---
 
-## Environment Variables (for deployment)
+## Viewing Data in MySQL Workbench
 
-Create a `.env` file:
-
-```
-PORT=3000
-BASE_URL=https://your-deployed-domain.com
-```
-
----
-
-## Connecting the AI Model (Next Step)
-
-In `server.js`, find this comment block:
-
-```javascript
-// ── AI Classification (placeholder — wire up your Python model here)
-// In production: call your Flask/FastAPI ML endpoint
-// e.g.:  const aiResult = await callMLModel(req.file.path);
-//        complaint.aiCategory = aiResult.category;
-```
-
-Replace with a call to your Python CNN model endpoint:
-
-```javascript
-const axios = require('axios');
-const aiRes = await axios.post('http://localhost:5000/classify', {
-  imagePath: req.file.path
-});
-complaint.aiCategory = aiRes.data.category;
-```
-
----
-
-## Connecting PostgreSQL (Production)
-
-Replace the `complaints` array in `server.js` with real database queries.
-Install the PostgreSQL client:
-
-```bash
-npm install pg
-```
-
-Tables you'll need:
-- `flats` (flat_id, block, floor, qr_code_url)
-- `complaints` (reference_id, flat_id, photo_path, category, ai_category, urgency, description, status, assigned_to, created_at)
-- `workers` (worker_id, name, type, is_available)
-
----
-
-## Deploying to the Internet
-
-Use any of these free/low-cost options:
-- **Railway.app** — easiest, paste your code and deploy
-- **Render.com** — free tier available
-- **Vercel** — for frontend; pair with Railway for backend
-
-Once deployed, update `BASE_URL` in your environment variables so QR codes point to the live URL.
+1. Open MySQL Workbench and connect to `localhost` with your root user.
+2. In the left sidebar under **Schemas** → expand `qrmaintenance` → expand **Tables**.
+3. Right-click on **`api_complaint`** → **Select Rows - Limit 1000**.
+4. All submitted complaints appear here with their reference ID, urgency, status, and photo path.
