@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Maintenance Issue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2330;
+      --border: #30363d;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59,130,246,0.12);
+      --green: #22c55e;
+      --green-soft: rgba(34,197,94,0.12);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #e6edf3;
+      --text-muted: #7d8590;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      padding: 0 0 80px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, #1a2744 0%, #0d1f3c 100%);
+      padding: 28px 20px 24px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .header-inner { max-width: 480px; margin: 0 auto; position: relative; }
+    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+    /* location chip */
+    .location-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 13px; font-weight: 500;
+      color: #93c5fd;
+    }
+    .location-chip span { color: #ffffff; font-weight: 600; }
+
+    .header-title {
+      font-family: 'Sora', sans-serif;
+      font-size: 22px; font-weight: 700;
+      margin: 12px 0 4px;
+      line-height: 1.25;
+    }
+    .header-sub { font-size: 13px; color: var(--text-muted); }
+
+    /* ── MAIN ── */
+    .main { max-width: 480px; margin: 0 auto; padding: 20px 16px; }
+
+    .section-label {
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px; margin-top: 24px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    /* ── PHOTO AREA ── */
+    .photo-zone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      transition: border-color .2s, background .2s;
+      cursor: pointer;
+      position: relative;
+    }
+    .photo-zone.has-image { border-style: solid; border-color: var(--accent); background: var(--accent-soft); padding: 0; overflow: hidden; }
+    .photo-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
+
+    .photo-preview {
+      width: 100%; max-height: 280px;
+      object-fit: cover;
+      border-radius: 12px;
+      display: none;
+    }
+    .photo-zone.has-image .photo-preview { display: block; }
+    .photo-zone.has-image .photo-placeholder { display: none; }
+
+    .photo-placeholder { /* removed pointer-events none to allow button clicks */ }
+    .photo-icon, .photo-hint { pointer-events: none; }
+    .photo-icon { font-size: 36px; margin-bottom: 10px; }
+    .photo-hint { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+
+    .photo-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .photo-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 18px;
+      border-radius: 100px;
+      font-size: 13px; font-weight: 600;
+      border: none; cursor: pointer;
+      transition: transform .15s, opacity .15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .photo-btn:active { transform: scale(0.96); }
+    .btn-camera { background: var(--accent); color: #fff; }
+    .btn-gallery { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+    .photo-change-bar {
+      display: none;
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      padding: 10px;
+      justify-content: center; gap: 16px;
+    }
+    .photo-zone.has-image .photo-change-bar { display: flex; }
+    .change-btn {
+      font-size: 12px; font-weight: 600;
+      color: #fff; background: none; border: none;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* hidden file inputs */
+    #inputCamera, #inputGallery { display: none; }
+
+
+
+    /* ── DESCRIPTION ── */
+    .desc-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      resize: none;
+      min-height: 110px;
+      transition: border-color .2s;
+      line-height: 1.55;
+    }
+    .desc-box::placeholder { color: var(--text-muted); }
+    .desc-box:focus { outline: none; border-color: var(--accent); }
+
+    .char-count { font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 5px; }
+
+    /* ── URGENCY ── */
+    .urgency-row { display: flex; gap: 8px; }
+    .urgency-btn {
+      flex: 1; padding: 10px 4px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center;
+      transition: all .18s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .urgency-btn .urg-icon { font-size: 18px; display: block; margin-bottom: 3px; }
+    .urgency-btn.sel-low  { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+    .urgency-btn.sel-med  { border-color: var(--amber); background: rgba(245,158,11,0.12); color: var(--amber); }
+    .urgency-btn.sel-high { border-color: var(--red);   background: rgba(239,68,68,0.12);  color: var(--red); }
+
+    /* ── SUBMIT BUTTON ── */
+    .submit-wrap { margin-top: 28px; }
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--accent);
+      color: #fff;
+      border: none; border-radius: var(--radius);
+      font-family: 'Sora', sans-serif;
+      font-size: 16px; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity .2s, transform .15s;
+      letter-spacing: 0.01em;
+    }
+    .submit-btn:hover { opacity: 0.9; }
+    .submit-btn:active { transform: scale(0.98); }
+    .submit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .submit-btn.loading { pointer-events: none; }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    .submit-btn.loading .spinner { display: block; }
+    .submit-btn.loading .btn-text { opacity: 0.6; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SUCCESS SCREEN ── */
+    .success-screen {
+      display: none;
+      position: fixed; inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .success-screen.show { display: flex; animation: fadeIn .4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .success-icon {
+      width: 80px; height: 80px;
+      background: var(--green-soft);
+      border: 2px solid var(--green);
+      border-radius: 50%;
+      font-size: 36px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+      animation: pop .4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+    }
+    @keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .success-title {
+      font-family: 'Sora', sans-serif;
+      font-size: 24px; font-weight: 700; margin-bottom: 8px;
+    }
+    .success-sub { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 28px; }
+
+    .ref-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 24px;
+      margin-bottom: 28px;
+      width: 100%; max-width: 320px;
+    }
+    .ref-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+    .ref-num { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; }
+
+    .track-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 12px 28px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 100px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+      font-family: 'DM Sans', sans-serif;
+      transition: background .2s;
+    }
+    .track-btn:hover { background: var(--surface); }
+
+    /* error toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #3d1a1a; border: 1px solid var(--red);
+      color: #fca5a5; border-radius: 10px;
+      padding: 10px 20px; font-size: 13px; font-weight: 500;
+      white-space: nowrap; z-index: 200;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="logo-row">
+      <div class="logo-icon">🏠</div>
+      <span class="logo-text">FixIt · Smart Maintenance</span>
+    </div>
+    <div class="location-chip" id="locationChip">
+      📍 Loading location…
+    </div>
+    <h1 class="header-title">Report a Maintenance Issue</h1>
+    <p class="header-sub">Takes less than a minute. We'll handle the rest.</p>
+  </div>
+</div>
+
+<!-- MAIN FORM -->
+<div class="main" id="mainForm">
+
+  <!-- PHOTO -->
+  <p class="section-label">📷 Photo of the Problem</p>
+  <div class="photo-zone" id="photoZone">
+    <div class="photo-placeholder">
+      <div class="photo-icon">🖼️</div>
+      <p class="photo-hint">A clear photo helps identify the issue faster</p>
+      <div class="photo-btns" style="position: relative; z-index: 10;">
+        <!-- Using labels connected to inputs instead of buggy onclick buttons -->
+        <label for="inputCamera" class="photo-btn btn-camera">📷 Take Photo</label>
+        <label for="inputGallery" class="photo-btn btn-gallery">🖼️ Choose from Gallery</label>
+      </div>
+    </div>
+    <img class="photo-preview" id="photoPreview" alt="Defect preview" />
+    <div class="photo-change-bar">
+      <label for="inputCamera" class="change-btn">📷 Retake</label>
+      <label for="inputGallery" class="change-btn">🔄 Change</label>
+      <button class="change-btn" onclick="removePhoto()">🗑️ Remove</button>
+    </div>
+  </div>
+  <!-- Hidden inputs -->
+  <input type="file" id="inputCamera" accept="image/*" capture="environment" onchange="handlePhoto(this)" />
+  <input type="file" id="inputGallery" accept="image/*" onchange="handlePhoto(this)" />
+
+
+
+  <!-- URGENCY -->
+  <p class="section-label">🚨 Urgency Level</p>
+  <div class="urgency-row">
+    <button class="urgency-btn" id="urg-low"  onclick="selectUrgency('low')">
+      <span class="urg-icon">🟢</span>Low
+    </button>
+    <button class="urgency-btn" id="urg-med"  onclick="selectUrgency('medium')">
+      <span class="urg-icon">🟡</span>Medium
+    </button>
+    <button class="urgency-btn" id="urg-high" onclick="selectUrgency('high')">
+      <span class="urg-icon">🔴</span>High
+    </button>
+  </div>
+
+  <!-- DESCRIPTION -->
+  <p class="section-label">📝 Description <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></p>
+  <textarea class="desc-box" id="descBox" placeholder="Briefly describe the issue — e.g. 'Kitchen tap has been leaking since this morning'" maxlength="300" oninput="updateChar()"></textarea>
+  <p class="char-count"><span id="charLeft">300</span> characters remaining</p>
+
+  <!-- SUBMIT -->
+  <div class="submit-wrap">
+    <button class="submit-btn" id="submitBtn" onclick="submitReport()">
+      <span class="btn-text">Submit Report</span>
+      <span class="spinner"></span>
+    </button>
+  </div>
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div class="success-screen" id="successScreen">
+  <div class="success-icon">✅</div>
+  <h2 class="success-title">Report Submitted!</h2>
+  <p class="success-sub">Your complaint has been received.<br>We've notified the right maintenance team<br>and will begin working on it shortly.</p>
+  <div class="ref-card">
+    <p class="ref-label">Your Reference Number</p>
+    <p class="ref-num" id="refNumber">—</p>
+  </div>
+  <a href="/status" class="track-btn">🔍 Track My Complaint</a>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State
+  let selectedUrgency = null;
+  let photoFile = null;
+
+  // ── Read flat info from URL query params (set by QR code)
+  const params = new URLSearchParams(window.location.search);
+  const flatId   = params.get('flat')  || 'Unknown';
+  const block    = params.get('block') || '';
+  const floor    = params.get('floor') || '';
+
+  const chip = document.getElementById('locationChip');
+  const parts = ['Flat ' + flatId, block ? 'Block ' + block : '', floor ? 'Floor ' + floor : ''].filter(Boolean);
+  chip.innerHTML = '📍 ' + parts.map((p, i) => i === 0 ? `<span>${p}</span>` : p).join(' · ');
+
+  // ── Photo handling
+  function handlePhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    photoFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('photoPreview').src = e.target.result;
+      document.getElementById('photoZone').classList.add('has-image');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removePhoto() {
+    photoFile = null;
+    document.getElementById('photoPreview').src = '';
+    document.getElementById('photoZone').classList.remove('has-image');
+    document.getElementById('inputCamera').value = '';
+    document.getElementById('inputGallery').value = '';
+  }
+
+  // Drag-and-drop support
+  const zone = document.getElementById('photoZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      photoFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('photoPreview').src = ev.target.result;
+        zone.classList.add('has-image');
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+
+
+  // ── Urgency selection
+  function selectUrgency(val) {
+    selectedUrgency = val;
+    document.getElementById('urg-low').className  = 'urgency-btn' + (val === 'low'    ? ' sel-low'  : '');
+    document.getElementById('urg-med').className  = 'urgency-btn' + (val === 'medium' ? ' sel-med'  : '');
+    document.getElementById('urg-high').className = 'urgency-btn' + (val === 'high'   ? ' sel-high' : '');
+  }
+
+  // ── Char counter
+  function updateChar() {
+    const left = 300 - document.getElementById('descBox').value.length;
+    document.getElementById('charLeft').textContent = left;
+  }
+
+  // ── Toast
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── Submit
+  async function submitReport() {
+    if (!photoFile)        return showToast('⚠️ Please add a photo of the issue.');
+    if (!selectedUrgency)  return showToast('⚠️ Please select an urgency level.');
+
+    const btn = document.getElementById('submitBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    const formData = new FormData();
+    formData.append('photo', photoFile);
+    formData.append('flatId', flatId);
+    formData.append('block', block);
+    formData.append('floor', floor);
+    formData.append('category', 'Auto-detected');
+    formData.append('urgency', selectedUrgency);
+    formData.append('description', document.getElementById('descBox').value);
+
+    try {
+      const res  = await fetch('/api/report', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById('refNumber').textContent = data.referenceId;
+        document.getElementById('successScreen').classList.add('show');
+      } else {
+        showToast('❌ Submission failed. Please try again.');
+      }
+    } catch (err) {
+      showToast('❌ Network error. Please check your connection.');
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
