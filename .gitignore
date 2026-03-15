@@ -1,4 +1,17 @@
-node_modules/
-uploads/
+# Django
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+db.sqlite3
+media/
 .env
-.DS_Store
+uploads/
+
+# Python
+venv/
+.venv/
+env/
+
+# ngrok
+ngrok.exe
