@@ -392,12 +392,17 @@
 <div class="success-screen" id="successScreen">
   <div class="success-icon">✅</div>
   <h2 class="success-title">Report Submitted!</h2>
-  <p class="success-sub">Your complaint has been received.<br>We've notified the right maintenance team<br>and will begin working on it shortly.</p>
+  <p class="success-sub">Your complaint has been received.<br>Our team has been notified and will begin working on it shortly.</p>
   <div class="ref-card">
-    <p class="ref-label">Your Reference Number</p>
+    <p class="ref-label">ORDER ID</p>
     <p class="ref-num" id="refNumber">—</p>
+    <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+      <p class="ref-label" style="margin-bottom:4px;">AI DETECTED ISSUE TYPE</p>
+      <p id="aiCategory" style="font-size:18px; font-weight:700; color:#22c55e; font-family:'Sora',sans-serif;">—</p>
+      <p id="aiConfidence" style="font-size:11px; color:var(--text-muted); margin-top:3px;"></p>
+    </div>
   </div>
-  <a href="/status" class="track-btn">🔍 Track My Complaint</a>
+  <a href="#" id="trackBtn" class="track-btn">🔍 Track My Request</a>
 </div>
 
 <!-- TOAST -->
@@ -511,7 +516,14 @@
 
       if (data.success) {
         document.getElementById('refNumber').textContent = data.referenceId;
-        document.querySelector('.track-btn').href = `/status?ref=${data.referenceId}`;
+        const cat = (data.issue_category || 'UNKNOWN').toUpperCase();
+        document.getElementById('aiCategory').textContent =
+          cat.includes('ELEC') ? '⚡ ELECTRICAL' :
+          cat.includes('PLUMB') ? '💧 PLUMBING' : cat;
+        if (data.confidence) {
+          document.getElementById('aiConfidence').textContent = `AI confidence: ${data.confidence}%`;
+        }
+        document.getElementById('trackBtn').href = `/status?flat=${encodeURIComponent(flatId)}&ref=${data.referenceId}`;
         document.getElementById('successScreen').classList.add('show');
       } else {
         showToast('❌ Submission failed. Please try again.');

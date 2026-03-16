@@ -1,0 +1,78 @@
+{% extends 'admin_portal/base.html' %}
+{% block title %}Complaints{% endblock %}
+{% block page_title %}Complaint History{% endblock %}
+
+{% block content %}
+
+<!-- SEARCH -->
+<form method="GET" class="search-bar">
+  <input type="text" name="search" class="search-input" placeholder="Search by Order ID (e.g. FX10234)" value="{{ query }}" />
+  <button type="submit" class="btn btn-primary">🔍 Search</button>
+  {% if query %}
+    <a href="{% url 'admin_complaints' %}" class="btn btn-ghost">✕ Clear</a>
+  {% endif %}
+</form>
+
+<!-- TABLE -->
+<div class="table-card">
+  <div class="table-header">
+    <span class="table-title">
+      {% if query %}Results for "{{ query }}"{% else %}All Complaints{% endif %}
+    </span>
+    <span style="color:var(--text-muted); font-size:13px;">{{ complaints|length }} record{{ complaints|length|pluralize }}</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Order ID</th>
+        <th>Flat</th>
+        <th>Category</th>
+        <th>Owner</th>
+        <th>Worker</th>
+        <th>Status</th>
+        <th>Raised</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in complaints %}
+      <tr>
+        <td><strong style="color:#818cf8; font-family:monospace;">{{ c.reference_id }}</strong></td>
+        <td>{{ c.flat_id }}</td>
+        <td>
+          {% if 'ELECTRICAL' in c.issue_category|upper %}
+            <span class="badge badge-electrical">⚡ Electrical</span>
+          {% elif 'PLUMBING' in c.issue_category|upper %}
+            <span class="badge badge-plumbing">💧 Plumbing</span>
+          {% else %}
+            <span style="color:var(--text-muted); font-size:13px;">{{ c.issue_category }}</span>
+          {% endif %}
+        </td>
+        <td style="font-size:13px;">
+          {{ c.owner_name|default:"—" }}<br/>
+          <span style="color:var(--text-muted);">{{ c.owner_phone|default:"" }}</span>
+        </td>
+        <td style="font-size:13px;">
+          {% if c.worker_profile %}
+            {{ c.worker_profile.display_name }}
+          {% else %}
+            <span style="color:var(--text-muted);">Unassigned</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge {% if c.status == 'Pending' %}badge-pending{% elif c.status == 'In Progress' %}badge-progress{% else %}badge-resolved{% endif %}">
+            {{ c.status }}
+          </span>
+        </td>
+        <td style="color:var(--text-muted); font-size:12px;">{{ c.created_at|date:"M d Y" }}<br/>{{ c.created_at|date:"H:i" }}</td>
+        <td>
+          <a href="{% url 'admin_complaint_detail' c.reference_id %}" class="btn btn-ghost btn-sm">📋 Details</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty-state">No complaints found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

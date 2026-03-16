@@ -1,0 +1,71 @@
+{% extends 'admin_portal/base.html' %}
+{% block title %}Workers{% endblock %}
+{% block page_title %}Worker Management{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+  <div>
+    <p style="color:var(--text-muted); font-size:14px;">{{ workers|length }} worker{{ workers|length|pluralize }} registered</p>
+  </div>
+  <a href="{% url 'admin_add_worker' %}" class="btn btn-primary">+ Add Worker</a>
+</div>
+
+<div class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Username</th>
+        <th>Specialization</th>
+        <th>Phone</th>
+        <th>Status</th>
+        <th>Profile</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for w in workers %}
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap:10px;">
+            {% if w.profile_image %}
+              <img src="{{ w.profile_image.url }}" style="width:32px;height:32px;border-radius:50%;object-fit:cover; flex-shrink:0;" />
+            {% else %}
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">👷</div>
+            {% endif %}
+            <strong>{{ w.display_name }}</strong>
+          </div>
+        </td>
+        <td style="color:var(--text-muted); font-family:monospace; font-size:13px;">{{ w.user.username }}</td>
+        <td>
+          {% if w.specialization == 'electrician' %}
+            <span class="badge badge-electrical">⚡ Electrician</span>
+          {% else %}
+            <span class="badge badge-plumbing">🔧 Plumber</span>
+          {% endif %}
+        </td>
+        <td style="color:var(--text-muted);">{{ w.phone_number|default:"—" }}</td>
+        <td>
+          {% if w.is_first_login %}
+            <span class="badge" style="background:rgba(245,158,11,.12); color:var(--amber);">Awaiting Setup</span>
+          {% else %}
+            <span class="badge badge-resolved">Active</span>
+          {% endif %}
+        </td>
+        <td style="font-size:13px; color:var(--text-muted);">
+          {{ w.assigned_complaints.count }} complaint{{ w.assigned_complaints.count|pluralize }}
+        </td>
+        <td>
+          <form method="POST" action="{% url 'admin_delete_worker' w.id %}" style="display:inline;" onsubmit="return confirm('Delete worker {{ w.display_name }}?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="empty-state">No workers yet. <a href="{% url 'admin_add_worker' %}" style="color:var(--accent);">Add one →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

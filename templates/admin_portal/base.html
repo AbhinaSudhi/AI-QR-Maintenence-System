@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Admin Portal{% endblock %} | FixIt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --sidebar-bg: #0d1320;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: #1e2d45;
+      --accent: #6366f1;
+      --accent-soft: rgba(99,102,241,0.12);
+      --green: #22c55e;
+      --green-soft: rgba(34,197,94,0.12);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; display: flex; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 240px; min-height: 100vh; background: var(--sidebar-bg);
+      border-right: 1px solid var(--border); padding: 0; position: fixed;
+      top: 0; left: 0; bottom: 0; display: flex; flex-direction: column;
+      z-index: 50; transition: transform .3s;
+    }
+    .sidebar-brand {
+      padding: 24px 20px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px; background: var(--accent); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand-text { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2; }
+    .brand-sub { font-size: 10px; color: var(--text-muted); font-weight: 500; letter-spacing: .05em; }
+
+    .nav-section { padding: 16px 12px 8px; }
+    .nav-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px; margin-bottom: 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 8px; text-decoration: none; color: var(--text-muted);
+      font-size: 14px; font-weight: 500; transition: all .15s; margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+    .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .sidebar-footer {
+      margin-top: auto; padding: 16px 12px; border-top: 1px solid var(--border);
+    }
+    .logout-btn {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 8px; text-decoration: none; color: #fca5a5;
+      font-size: 14px; font-weight: 500; transition: all .15s; width: 100%; border: none;
+      background: rgba(239,68,68,0.08); cursor: pointer; font-family: 'DM Sans', sans-serif;
+    }
+    .logout-btn:hover { background: rgba(239,68,68,0.18); }
+
+    /* ── MAIN ── */
+    .main-content { margin-left: 240px; flex: 1; min-height: 100vh; }
+
+    .topbar {
+      background: var(--sidebar-bg); border-bottom: 1px solid var(--border);
+      padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 40;
+    }
+    .topbar-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 700; color: #fff; }
+    .topbar-badge {
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid rgba(99,102,241,.3); border-radius: 100px;
+      padding: 4px 12px; font-size: 12px; font-weight: 600;
+    }
+
+    .page-body { padding: 28px; }
+
+    /* ── STAT CARDS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: -20px; right: -20px;
+      width: 80px; height: 80px; border-radius: 50%; opacity: .08;
+    }
+    .stat-card.blue::before { background: #6366f1; }
+    .stat-card.green::before { background: #22c55e; }
+    .stat-card.amber::before { background: #f59e0b; }
+    .stat-card.red::before { background: #ef4444; }
+    .stat-card.purple::before { background: #a855f7; }
+    .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .stat-value { font-family: 'Sora', sans-serif; font-size: 28px; font-weight: 700; color: #fff; }
+    .stat-icon { position: absolute; top: 16px; right: 16px; font-size: 22px; opacity: .5; }
+
+    /* ── TABLE ── */
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .table-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .table-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: var(--surface2); padding: 11px 16px; text-align: left;
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 13px 16px; font-size: 14px; border-bottom: 1px solid rgba(30,45,69,.6); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+
+    /* ── BADGES ── */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .badge-pending { background: rgba(245,158,11,.12); color: var(--amber); border: 1px solid var(--amber); }
+    .badge-progress { background: var(--accent-soft); color: #818cf8; border: 1px solid var(--accent); }
+    .badge-resolved { background: var(--green-soft); color: var(--green); border: 1px solid var(--green); }
+    .badge-electrical { background: rgba(245,158,11,.12); color: var(--amber); }
+    .badge-plumbing { background: rgba(59,130,246,.12); color: #60a5fa; }
+    .badge-generated { background: var(--green-soft); color: var(--green); }
+    .badge-not-generated { background: rgba(239,68,68,.1); color: #fca5a5; }
+
+    /* ── BUTTONS ── */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; font-family: 'DM Sans', sans-serif; transition: all .15s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #4f46e5; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-success:hover { background: #16a34a; }
+    .btn-danger { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+    .btn-danger:hover { background: rgba(239,68,68,.3); }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* ── FORMS ── */
+    .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; max-width: 520px; }
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+    .form-control {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 14px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: border .2s;
+    }
+    .form-control:focus { border-color: var(--accent); }
+    select.form-control { appearance: none; cursor: pointer; }
+
+    /* ── MESSAGES ── */
+    .messages { margin-bottom: 20px; }
+    .msg { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 8px; font-weight: 500; }
+    .msg-error { background: #3d1a1a; color: #fca5a5; border: 1px solid var(--red); }
+    .msg-success { background: var(--green-soft); color: var(--green); border: 1px solid var(--green); }
+
+    /* ── SEARCH BAR ── */
+    .search-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+    .search-input { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: border .2s; }
+    .search-input:focus { border-color: var(--accent); }
+
+    /* ── ANALYTICS ── */
+    .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+    .empty-state { padding: 40px; text-align: center; color: var(--text-muted); }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🔧</div>
+    <div>
+      <div class="brand-text">FixIt</div>
+      <div class="brand-sub">Admin Portal</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <a href="{% url 'admin_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+      <span class="nav-icon">📊</span> Dashboard
+    </a>
+    <a href="{% url 'admin_analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_analytics' %}active{% endif %}">
+      <span class="nav-icon">📈</span> Analytics
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Management</div>
+    <a href="{% url 'admin_workers' %}" class="nav-item {% if 'worker' in request.resolver_match.url_name %}active{% endif %}">
+      <span class="nav-icon">👷</span> Workers
+    </a>
+    <a href="{% url 'admin_qr_management' %}" class="nav-item {% if 'qr' in request.resolver_match.url_name %}active{% endif %}">
+      <span class="nav-icon">📱</span> QR Management
+    </a>
+    <a href="{% url 'admin_complaints' %}" class="nav-item {% if 'complaint' in request.resolver_match.url_name %}active{% endif %}">
+      <span class="nav-icon">📋</span> Complaints
+    </a>
+  </div>
+
+  <div class="sidebar-footer">
+    <a href="{% url 'admin_portal_logout' %}" class="logout-btn">
+      <span>🚪</span> Log Out
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="topbar">
+    <span class="topbar-title">{% block page_title %}Dashboard{% endblock %}</span>
+    <span class="topbar-badge">Admin · ADMIN_FIXIT</span>
+  </div>
+
+  <div class="page-body">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="msg {% if message.tags %}msg-{{ message.tags }}{% endif %}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+{% extends 'admin_portal/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- STAT CARDS -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-label">Total Complaints</div>
+    <div class="stat-value">{{ total_complaints }}</div>
+    <div class="stat-icon">📋</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Pending</div>
+    <div class="stat-value">{{ pending }}</div>
+    <div class="stat-icon">⏳</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">In Progress</div>
+    <div class="stat-value">{{ in_progress }}</div>
+    <div class="stat-icon">🔧</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Resolved</div>
+    <div class="stat-value">{{ resolved }}</div>
+    <div class="stat-icon">✅</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">Workers</div>
+    <div class="stat-value">{{ worker_count }}</div>
+    <div class="stat-icon">👷</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Flats Registered</div>
+    <div class="stat-value">{{ flat_count }}</div>
+    <div class="stat-icon">🏠</div>
+  </div>
+</div>
+
+<!-- RECENT COMPLAINTS TABLE -->
+<div class="table-card">
+  <div class="table-header">
+    <span class="table-title">Recent Complaints</span>
+    <a href="{% url 'admin_complaints' %}" class="btn btn-ghost btn-sm">View All →</a>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Order ID</th>
+        <th>Flat</th>
+        <th>Category</th>
+        <th>Urgency</th>
+        <th>Status</th>
+        <th>Raised</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in recent_complaints %}
+      <tr>
+        <td><strong style="color:#818cf8;">{{ c.reference_id }}</strong></td>
+        <td>{{ c.flat_id }}</td>
+        <td>
+          {% if 'ELECTRICAL' in c.issue_category|upper %}
+            <span class="badge badge-electrical">⚡ Electrical</span>
+          {% elif 'PLUMBING' in c.issue_category|upper %}
+            <span class="badge badge-plumbing">🔧 Plumbing</span>
+          {% else %}
+            <span class="badge" style="background:var(--surface2); color:var(--text-muted);">{{ c.issue_category }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge {% if c.urgency == 'high' %}badge-pending{% elif c.urgency == 'medium' %}badge-progress{% else %}badge-resolved{% endif %}">{{ c.urgency }}</span>
+        </td>
+        <td>
+          <span class="badge {% if c.status == 'Pending' %}badge-pending{% elif c.status == 'In Progress' %}badge-progress{% else %}badge-resolved{% endif %}">{{ c.status }}</span>
+        </td>
+        <td style="color:var(--text-muted); font-size:13px;">{{ c.created_at|date:"M d, H:i" }}</td>
+        <td>
+          <a href="{% url 'admin_complaint_detail' c.reference_id %}" class="btn btn-ghost btn-sm">View</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="empty-state">No complaints yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

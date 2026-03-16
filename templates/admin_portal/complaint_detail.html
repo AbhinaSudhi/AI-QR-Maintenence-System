@@ -1,0 +1,178 @@
+{% extends 'admin_portal/base.html' %}
+{% block title %}{{ complaint.reference_id }}{% endblock %}
+{% block page_title %}Complaint Detail{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <a href="{% url 'admin_complaints' %}" class="btn btn-ghost btn-sm">← Back to Complaints</a>
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:20px; align-items:start;">
+
+  <!-- LEFT: Main Info -->
+  <div>
+    <!-- Header Card -->
+    <div class="table-card" style="padding:24px; margin-bottom:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;">Order ID</div>
+          <div style="font-family:'Sora',sans-serif; font-size:26px; font-weight:700; color:#818cf8;">{{ complaint.reference_id }}</div>
+        </div>
+        <span class="badge {% if complaint.status == 'Pending' %}badge-pending{% elif complaint.status == 'In Progress' %}badge-progress{% else %}badge-resolved{% endif %}" style="font-size:13px; padding:6px 14px;">
+          {{ complaint.status }}
+        </span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Flat</div>
+          <div style="font-weight:600;">🏠 {{ complaint.flat_id }}</div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Category</div>
+          <div>
+            {% if 'ELECTRICAL' in complaint.issue_category|upper %}
+              <span class="badge badge-electrical">⚡ Electrical</span>
+            {% elif 'PLUMBING' in complaint.issue_category|upper %}
+              <span class="badge badge-plumbing">💧 Plumbing</span>
+            {% else %}
+              {{ complaint.issue_category }}
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Urgency</div>
+          <span class="badge {% if complaint.urgency == 'high' %}badge-pending{% elif complaint.urgency == 'medium' %}badge-progress{% else %}badge-resolved{% endif %}">{{ complaint.urgency }}</span>
+        </div>
+      </div>
+
+      {% if complaint.description %}
+      <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Description</div>
+        <p style="font-size:14px; line-height:1.6; color:var(--text);">{{ complaint.description }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Photo -->
+    {% if complaint.photo %}
+    <div class="table-card" style="padding:20px; margin-bottom:20px;">
+      <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:12px;">📷 UPLOADED PHOTO</div>
+      <img src="{{ complaint.photo.url }}" style="width:100%; max-height:360px; object-fit:cover; border-radius:10px; border:1px solid var(--border);" alt="Issue Photo" />
+    </div>
+    {% endif %}
+
+    <!-- Timeline -->
+    <div class="table-card" style="padding:24px;">
+      <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:20px;">📅 TIMELINE</div>
+      <div style="display:flex; flex-direction:column; gap:0;">
+
+        <!-- Raised -->
+        <div style="display:flex; gap:16px; padding-bottom:24px; position:relative;">
+          <div style="display:flex; flex-direction:column; align-items:center;">
+            <div style="width:32px; height:32px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;">📋</div>
+            <div style="width:2px; flex:1; background:var(--border); margin-top:4px;"></div>
+          </div>
+          <div style="padding-top:4px;">
+            <div style="font-weight:600; margin-bottom:2px;">Complaint Raised</div>
+            <div style="font-size:13px; color:var(--text-muted);">{{ complaint.created_at|date:"M d Y, H:i" }}</div>
+            <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">By {{ complaint.owner_name|default:"Unknown" }} · Flat {{ complaint.flat_id }}</div>
+          </div>
+        </div>
+
+        <!-- Accepted -->
+        <div style="display:flex; gap:16px; padding-bottom:24px; position:relative;">
+          <div style="display:flex; flex-direction:column; align-items:center;">
+            <div style="width:32px; height:32px; border-radius:50%; background:{% if complaint.accepted_at %}var(--amber){% else %}var(--surface2){% endif %}; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;">🔧</div>
+            <div style="width:2px; flex:1; background:var(--border); margin-top:4px;"></div>
+          </div>
+          <div style="padding-top:4px;">
+            <div style="font-weight:600; margin-bottom:2px; {% if not complaint.accepted_at %}color:var(--text-muted);{% endif %}">Worker Accepted</div>
+            {% if complaint.accepted_at %}
+              <div style="font-size:13px; color:var(--text-muted);">{{ complaint.accepted_at|date:"M d Y, H:i" }}</div>
+              {% if complaint.worker_profile %}
+                <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">By {{ complaint.worker_profile.display_name }}</div>
+              {% endif %}
+            {% else %}
+              <div style="font-size:13px; color:var(--text-muted);">Not yet accepted</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Resolved -->
+        <div style="display:flex; gap:16px;">
+          <div style="display:flex; flex-direction:column; align-items:center;">
+            <div style="width:32px; height:32px; border-radius:50%; background:{% if complaint.resolved_at %}var(--green){% else %}var(--surface2){% endif %}; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;">✅</div>
+          </div>
+          <div style="padding-top:4px;">
+            <div style="font-weight:600; margin-bottom:2px; {% if not complaint.resolved_at %}color:var(--text-muted);{% endif %}">Resolved</div>
+            {% if complaint.resolved_at %}
+              <div style="font-size:13px; color:var(--text-muted);">{{ complaint.resolved_at|date:"M d Y, H:i" }}</div>
+              {% if complaint.worker_profile %}
+                <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">By {{ complaint.worker_profile.display_name }}</div>
+              {% endif %}
+            {% else %}
+              <div style="font-size:13px; color:var(--text-muted);">Not yet resolved</div>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: People -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+
+    <!-- Owner Info -->
+    <div class="table-card" style="padding:20px;">
+      <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:16px;">👤 Resident Details</div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Name</div>
+        <div style="font-weight:600;">{{ complaint.owner_name|default:"—" }}</div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Phone</div>
+        <div style="font-weight:600;">{{ complaint.owner_phone|default:"—" }}</div>
+      </div>
+      <div>
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Flat</div>
+        <div style="font-weight:600;">{{ complaint.flat_id }}</div>
+      </div>
+    </div>
+
+    <!-- Worker Info -->
+    <div class="table-card" style="padding:20px;">
+      <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:16px;">🔧 Assigned Worker</div>
+      {% if complaint.worker_profile %}
+        {% if complaint.worker_profile.profile_image %}
+          <img src="{{ complaint.worker_profile.profile_image.url }}" style="width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid var(--accent); margin-bottom:12px;" />
+        {% else %}
+          <div style="width:56px; height:56px; border-radius:50%; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:12px;">👷</div>
+        {% endif %}
+        <div style="margin-bottom:8px;">
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Name</div>
+          <div style="font-weight:600;">{{ complaint.worker_profile.display_name }}</div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Phone</div>
+          <div style="font-weight:600;">{{ complaint.worker_profile.phone_number|default:"—" }}</div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Specialization</div>
+          <div>
+            {% if complaint.worker_profile.specialization == 'electrician' %}
+              <span class="badge badge-electrical">⚡ Electrician</span>
+            {% else %}
+              <span class="badge badge-plumbing">💧 Plumber</span>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted); font-size:13px;">No worker assigned yet.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
