@@ -8,19 +8,20 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --surface2: #1c2330;
-      --border: #30363d;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59,130,246,0.12);
-      --green: #22c55e;
-      --green-soft: rgba(34,197,94,0.12);
+      --bg: #000000;
+      --surface: rgba(22, 27, 34, 0.75);
+      --surface-glass: rgba(28, 35, 48, 0.6);
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #6366f1; /* Premium Indigo */
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --cyan: #22d3ee;
+      --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
-      --text: #e6edf3;
-      --text-muted: #7d8590;
-      --radius: 14px;
+      --text: #ffffff;
+      --text-muted: #9ca3af;
+      --radius: 20px;
+      --glass-blur: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,15 +32,33 @@
       font-family: 'DM Sans', sans-serif;
       min-height: 100vh;
       padding: 0 0 80px;
+      overflow-x: hidden;
+    }
+
+    /* --- NEURAL BACKGROUND --- */
+    #neural-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      background: #000;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
     }
 
     /* ── HEADER ── */
     .header {
-      background: linear-gradient(135deg, #1a2744 0%, #0d1f3c 100%);
-      padding: 28px 20px 24px;
+      background: rgba(26, 39, 68, 0.45);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      padding: 32px 20px 28px;
       border-bottom: 1px solid var(--border);
       position: relative;
-      overflow: hidden;
     }
     .header::before {
       content: '';
@@ -94,11 +113,12 @@
     /* ── PHOTO AREA ── */
     .photo-zone {
       background: var(--surface);
-      border: 2px dashed var(--border);
+      backdrop-filter: blur(var(--glass-blur));
+      border: 1.5px solid var(--border);
       border-radius: var(--radius);
-      padding: 28px 20px;
+      padding: 32px 20px;
       text-align: center;
-      transition: border-color .2s, background .2s;
+      transition: all .3s cubic-bezier(0.4, 0, 0.2, 1);
       cursor: pointer;
       position: relative;
     }
@@ -158,19 +178,20 @@
     .desc-box {
       width: 100%;
       background: var(--surface);
+      backdrop-filter: blur(var(--glass-blur));
       border: 1.5px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 16px;
+      padding: 16px 18px;
       color: var(--text);
       font-family: 'DM Sans', sans-serif;
       font-size: 15px;
       resize: none;
-      min-height: 110px;
-      transition: border-color .2s;
-      line-height: 1.55;
+      min-height: 130px;
+      transition: all .2s ease;
+      line-height: 1.6;
     }
     .desc-box::placeholder { color: var(--text-muted); }
-    .desc-box:focus { outline: none; border-color: var(--accent); }
+    .desc-box:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 
     .char-count { font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 5px; }
 
@@ -296,21 +317,27 @@
     .input-field {
       width: 100%;
       background: var(--surface);
+      backdrop-filter: blur(var(--glass-blur));
       border: 1.5px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 16px;
+      padding: 16px 18px;
       color: var(--text);
       font-family: 'DM Sans', sans-serif;
       font-size: 15px;
-      margin-bottom: 12px;
-      transition: border-color .2s;
+      margin-bottom: 14px;
+      transition: all .2s ease;
     }
-    .input-field:focus { outline: none; border-color: var(--accent); }
+    .input-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
     .input-field::placeholder { color: var(--text-muted); }
 
   </style>
 </head>
 <body>
+
+<!-- Neural Background -->
+<canvas id="neural-canvas"></canvas>
+
+<div class="content-wrapper">
 
 <!-- HEADER -->
 <div class="header">
@@ -535,6 +562,102 @@
       btn.disabled = false;
     }
   }
+
+  // --- NEURAL BACKGROUND ENGINE ---
+  (function initNeuralBackground() {
+    const canvas = document.getElementById('neural-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    
+    let width, height;
+    let particles = [];
+    const particleCount = 600;
+    const speed = 1;
+    const color = "#6366f1";
+    const trailOpacity = 0.15;
+    let mouse = { x: -1000, y: -1000 };
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = 0;
+        this.vy = 0;
+        this.age = 0;
+        this.life = Math.random() * 200 + 100;
+      }
+      update() {
+        const angle = (Math.cos(this.x * 0.005) + Math.sin(this.y * 0.005)) * Math.PI;
+        this.vx += Math.cos(angle) * 0.2 * speed;
+        this.vy += Math.sin(angle) * 0.2 * speed;
+
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 150) {
+          const force = (150 - dist) / 150;
+          this.vx -= dx * force * 0.05;
+          this.vy -= dy * force * 0.05;
+        }
+
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vx *= 0.95;
+        this.vy *= 0.95;
+
+        this.age++;
+        if (this.age > this.life) this.reset();
+        
+        if (this.x < 0) this.x = width;
+        if (this.x > width) this.x = 0;
+        if (this.y < 0) this.y = height;
+        if (this.y > height) this.y = 0;
+      }
+      draw() {
+        const alpha = 1 - Math.abs((this.age / this.life) - 0.5) * 2;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(this.x, this.y, 1.5, 1.5);
+      }
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      
+      particles = [];
+      for (let i = 0; i < particleCount; i++) particles.push(new Particle());
+    }
+
+    function animate() {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(0, 0, 0, ${trailOpacity})`;
+      ctx.fillRect(0, 0, width, height);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener('mouseleave', () => { mouse.x = -1000; mouse.y = -1000; });
+
+    resize();
+    animate();
+  })();
 </script>
+</div> <!-- end content-wrapper -->
+
 </body>
 </html>

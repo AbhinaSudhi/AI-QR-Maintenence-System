@@ -71,13 +71,27 @@ def predict_issue(image_path):
         class_idx = np.argmax(pred_probs)
         confidence = float(pred_probs[class_idx])
         
+        # Mapping for aggregation
+        agg_map = {
+            'ceiling_fan': 'electrical',
+            'light_bulb': 'electrical',
+            'socketn': 'electrical',
+            'television': 'electrical',
+            'bulb': 'electrical',
+            'fan': 'electrical',
+            'fridge': 'electrical',
+            'socket': 'electrical',
+            'plumbing': 'plumbing'
+        }
+        
         if class_idx < len(_CLASSES):
             predicted_class = _CLASSES[class_idx]
+            category = agg_map.get(predicted_class, predicted_class)
         else:
-            predicted_class = f"class_{class_idx}"
+            category = "unknown"
             
         return {
-            "category": predicted_class,
+            "category": category,
             "confidence": round(confidence, 4)
         }
         

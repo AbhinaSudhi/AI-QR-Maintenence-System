@@ -8,95 +8,98 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #0d1117;
-            --surface: #161b22;
-            --surface2: #1c2330;
-            --border: #30363d;
-            --accent: #3b82f6;
-            --accent-soft: rgba(59,130,246,0.12);
-            --green: #22c55e;
-            --green-soft: rgba(34,197,94,0.12);
+            --bg: #000000;
+            --surface: rgba(22, 27, 34, 0.7);
+            --surface2: rgba(28, 35, 48, 0.6);
+            --border: rgba(255, 255, 255, 0.1);
+            --accent: #6366f1;
+            --accent-soft: rgba(99, 102, 241, 0.15);
+            --green: #10b981;
+            --green-soft: rgba(16, 185, 129, 0.1);
             --amber: #f59e0b;
             --red: #ef4444;
-            --text: #e6edf3;
-            --text-muted: #7d8590;
-            --radius: 12px;
+            --text: #ffffff;
+            --text-muted: #9ca3af;
+            --radius: 16px;
+            --glass-blur: 16px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { 
             background: var(--bg); color: var(--text); 
             font-family: 'DM Sans', sans-serif; 
-            min-height: 100vh; padding-bottom: 60px;
+            min-height: 100vh; padding-bottom: 80px;
+            overflow-x: hidden;
         }
+
+        /* --- NEURAL BACKGROUND --- */
+        #neural-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+        }
+        .content-wrapper { position: relative; z-index: 1; }
 
         /* Navbar */
         .navbar {
-            background: linear-gradient(135deg, #1a2744 0%, #0d1f3c 100%);
-            padding: 18px 24px; border-bottom: 1px solid var(--border);
+            background: rgba(26, 39, 68, 0.45);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            padding: 20px 24px; border-bottom: 1px solid var(--border);
             display: flex; justify-content: space-between; align-items: center;
             position: sticky; top: 0; z-index: 100;
         }
-        .nav-brand {
-            display: flex; align-items: center; gap: 10px; text-decoration: none;
-        }
+        .nav-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
         .nav-icon {
             width: 32px; height: 32px; background: var(--accent);
             border-radius: 8px; display: flex; align-items: center; justify-content: center;
-            font-size: 16px;
+            font-size: 16px; box-shadow: 0 4px 12px rgba(99,102,241,0.3);
         }
-        .nav-text {
-            font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #fff;
-        }
+        .nav-text { font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #fff; }
         .nav-links { display: flex; gap: 16px; align-items: center; }
-        .nav-link { 
-            color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; 
-            transition: color 0.2s;
-        }
+        .nav-link { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color 0.2s; }
         .nav-link:hover { color: #fff; }
         .nav-btn {
-            background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);
-            padding: 6px 14px; border-radius: 100px; text-decoration: none; font-size: 13px; font-weight: 600;
+            background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.1);
+            padding: 7px 16px; border-radius: 100px; text-decoration: none; font-size: 13px; font-weight: 600;
             transition: all 0.2s;
         }
-        .nav-btn:hover { background: rgba(255,255,255,0.2); }
+        .nav-btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.25); }
 
         /* General Containers */
-        .container { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+        .container { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
 
         /* Auth Forms */
         .auth-card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 16px; padding: 32px 28px; max-width: 400px;
-            margin: 60px auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: var(--surface);
+            backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border);
+            border-radius: 20px; padding: 40px 32px; max-width: 420px;
+            margin: 60px auto; box-shadow: 0 24px 64px rgba(0,0,0,0.4);
         }
-        .auth-title { font-family: 'Sora', sans-serif; font-size: 24px; margin-bottom: 6px; text-align: center; }
-        .auth-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; text-align: center; }
+        .auth-title { font-family: 'Sora', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 8px; text-align: center; }
+        .auth-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; text-align: center; }
         
-        .input-group { margin-bottom: 16px; }
-        .input-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .input-group { margin-bottom: 20px; }
+        .input-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px; }
         .input-field {
-            width: 100%; background: var(--bg); border: 1px solid var(--border);
-            border-radius: 8px; padding: 12px 14px; color: var(--text); font-family: 'DM Sans', sans-serif;
-            font-size: 15px; outline: none; transition: border 0.2s;
+            width: 100%; background: rgba(0,0,0,0.2); border: 1.5px solid var(--border);
+            border-radius: 12px; padding: 14px 16px; color: var(--text); font-family: 'DM Sans', sans-serif;
+            font-size: 15px; outline: none; transition: all 0.2s;
         }
-        .input-field:focus { border-color: var(--accent); }
+        .input-field:focus { border-color: var(--accent); background: rgba(0,0,0,0.4); box-shadow: 0 0 0 4px var(--accent-soft); }
         
-        select.input-field { appearance: none; cursor: pointer; }
-
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            width: 100%; padding: 14px; background: var(--accent); color: #fff;
-            border: none; border-radius: 8px; font-family: 'Sora', sans-serif;
-            font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+            width: 100%; padding: 16px; background: var(--accent); color: #fff;
+            border: none; border-radius: 12px; font-family: 'Sora', sans-serif;
+            font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s;
         }
-        .btn:hover { background: #2563eb; transform: translateY(-1px); }
+        .btn:hover { background: #4f46e5; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,0.3); }
         
-        .auth-link {
-            display: block; text-align: center; margin-top: 16px; font-size: 13px;
-            color: var(--text-muted); text-decoration: none;
-        }
-        .auth-link span { color: var(--accent); font-weight: 500; }
+        .auth-link { display: block; text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-muted); text-decoration: none; }
+        .auth-link span { color: var(--accent); font-weight: 600; }
         
         /* Messages */
         .messages { margin-bottom: 20px; }
@@ -108,6 +111,8 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    <canvas id="neural-canvas"></canvas>
+    <div class="content-wrapper">
 
     <nav class="navbar">
         <a href="{% url 'worker_dashboard' %}" class="nav-brand">
@@ -138,5 +143,54 @@
         {% block content %}{% endblock %}
     </div>
 
+    </div> <!-- end content-wrapper -->
+
+    <script>
+      (function initNeuralBackground() {
+        const canvas = document.getElementById('neural-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let width, height, particles = [];
+        const count = 500, speed = 1, color = "#6366f1", trail = 0.15;
+        let mouse = { x: -1000, y: -1000 };
+
+        class Particle {
+          constructor() { this.reset(); }
+          reset() {
+            this.x = Math.random() * width; this.y = Math.random() * height;
+            this.vx = 0; this.vy = 0; this.age = 0; this.life = Math.random() * 200 + 100;
+          }
+          update() {
+            const a = (Math.cos(this.x * 0.005) + Math.sin(this.y * 0.005)) * Math.PI;
+            this.vx += Math.cos(a) * 0.2 * speed; this.vy += Math.sin(a) * 0.2 * speed;
+            const dx = mouse.x - this.x, dy = mouse.y - this.y, d = Math.sqrt(dx*dx + dy*dy);
+            if (d < 150) { const f = (150 - d) / 150; this.vx -= dx * f * 0.05; this.vy -= dy * f * 0.05; }
+            this.x += this.vx; this.y += this.vy; this.vx *= 0.95; this.vy *= 0.95;
+            this.age++; if (this.age > this.life) this.reset();
+            if (this.x < 0) this.x = width; if (this.x > width) this.x = 0;
+            if (this.y < 0) this.y = height; if (this.y > height) this.y = 0;
+          }
+          draw() {
+            ctx.globalAlpha = 1 - Math.abs((this.age / this.life) - 0.5) * 2;
+            ctx.fillStyle = color; ctx.fillRect(this.x, this.y, 1.5, 1.5);
+          }
+        }
+        function resize() {
+          width = window.innerWidth; height = window.innerHeight;
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = width * dpr; canvas.height = height * dpr;
+          ctx.scale(dpr, dpr); canvas.style.width = width+'px'; canvas.style.height = height+'px';
+          particles = []; for (let i = 0; i < count; i++) particles.push(new Particle());
+        }
+        function anim() {
+          ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${trail})`; ctx.fillRect(0,0,width,height);
+          particles.forEach(p => { p.update(); p.draw(); });
+          requestAnimationFrame(anim);
+        }
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        resize(); anim();
+      })();
+    </script>
 </body>
 </html>

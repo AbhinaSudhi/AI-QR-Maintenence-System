@@ -24,9 +24,10 @@ def build_model(num_classes):
         print("Error: TensorFlow must be installed to build or train the model.")
         return None
 
-def create_tf_dataset(data_dict, class_indices, batch_size=32, is_training=True):
+def create_tf_dataset(data_dict, class_indices, batch_size=32, is_training=True, max_per_class=None):
     try:
         import tensorflow as tf
+        import random
     except ImportError:
         return None
         
@@ -37,7 +38,15 @@ def create_tf_dataset(data_dict, class_indices, batch_size=32, is_training=True)
         if cls_name not in class_indices:
             continue
         label = class_indices[cls_name]
-        for p in cls_paths:
+        
+        # Balance dataset by limiting images per class
+        current_paths = list(cls_paths)
+        if max_per_class and len(current_paths) > max_per_class:
+            random.seed(42)
+            current_paths = random.sample(current_paths, max_per_class)
+            print(f"  - Balanced class '{cls_name}': Reduced from {len(cls_paths)} to {max_per_class} images.")
+        
+        for p in current_paths:
             paths.append(p)
             labels.append(label)
             
@@ -50,13 +59,19 @@ def create_tf_dataset(data_dict, class_indices, batch_size=32, is_training=True)
         image = tf.io.read_file(path)
         image = tf.image.decode_image(image, channels=3, expand_animations=False)
         image = tf.image.resize(image, [224, 224])
+        
+        if is_training:
+            # Add more aggressive augmentation for real-world robustness
+            image = tf.image.random_brightness(image, 0.2)
+            image = tf.image.random_contrast(image, 0.8, 1.2)
+            
         image = tf.keras.applications.mobilenet_v2.preprocess_input(image) 
         label = tf.one_hot(label, len(class_indices))
         return image, label
 
-    dataset = dataset.map(load_and_preprocess, num_parallel_calls=tf.data.AUTOTUNE)
     if is_training:
-        dataset = dataset.shuffle(buffer_size=1000)
+        dataset = dataset.shuffle(buffer_size=len(paths))
+    dataset = dataset.map(load_and_preprocess, num_parallel_calls=tf.data.AUTOTUNE)
     dataset = dataset.batch(batch_size).prefetch(tf.data.AUTOTUNE)
     return dataset
 
@@ -76,8 +91,8 @@ def train_model(dataset_path="dataset", output_model_path="../model/issue_classi
     classes = dataset_info["classes"]
     class_indices = {cls: i for i, cls in enumerate(classes)}
     
-    train_ds = create_tf_dataset(dataset_info["train"], class_indices, is_training=True)
-    val_ds = create_tf_dataset(dataset_info["val"], class_indices, is_training=False)
+    train_ds = create_tf_dataset(dataset_info["train"], class_indices, is_training=True, max_per_class=1200)
+    val_ds = create_tf_dataset(dataset_info["val"], class_indices, is_training=False, max_per_class=300)
     
     if not train_ds:
         return

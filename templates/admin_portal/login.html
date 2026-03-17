@@ -6,29 +6,75 @@
   <title>Admin Login | FixIt</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg:#0b0f1a; --surface:#111827; --border:#1e2d45; --accent:#6366f1; --accent-soft:rgba(99,102,241,.12); --text:#e2e8f0; --text-muted:#64748b; --red:#ef4444; --radius:14px; }
+    :root {
+      --bg: #000000;
+      --surface: rgba(17, 24, 39, 0.7);
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --text: #ffffff;
+      --text-muted: #94a3b8;
+      --red: #ef4444;
+      --radius: 20px;
+      --glass-blur: 16px;
+    }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; }
-    .login-wrap { width:100%; max-width:420px; padding:24px 16px; }
+    body { 
+      background:var(--bg); 
+      color:var(--text); 
+      font-family:'DM Sans',sans-serif; 
+      min-height:100vh; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center;
+      overflow: hidden;
+    }
+
+    /* Neural Background */
+    #neural-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+    }
+
+    .login-wrap { 
+      width:100%; max-width:420px; padding:24px 16px; 
+      position: relative; z-index: 1;
+    }
     .logo-row { display:flex; align-items:center; gap:12px; justify-content:center; margin-bottom:32px; }
-    .logo-icon { width:48px; height:48px; background:var(--accent); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 24px rgba(99,102,241,.4); }
+    .logo-icon { width:48px; height:48px; background:var(--accent); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 32px rgba(99,102,241,.4); }
     .logo-text { font-family:'Sora',sans-serif; font-size:22px; font-weight:700; }
     .logo-sub { font-size:12px; color:var(--text-muted); }
-    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:36px 32px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+    
+    .card { 
+      background:var(--surface); 
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border:1px solid var(--border); 
+      border-radius:var(--radius); 
+      padding:40px 32px; 
+      box-shadow:0 24px 64px rgba(0,0,0,.4); 
+    }
     .card-title { font-family:'Sora',sans-serif; font-size:20px; font-weight:700; text-align:center; margin-bottom:6px; }
     .card-sub { font-size:13px; color:var(--text-muted); text-align:center; margin-bottom:28px; }
-    .form-group { margin-bottom:16px; }
-    .form-label { display:block; font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
-    .form-control { width:100%; background:var(--bg); border:1.5px solid var(--border); border-radius:10px; padding:13px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:15px; outline:none; transition:border .2s; }
-    .form-control:focus { border-color:var(--accent); }
-    .submit-btn { width:100%; padding:15px; background:var(--accent); color:#fff; border:none; border-radius:10px; font-family:'Sora',sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:all .2s; margin-top:8px; }
-    .submit-btn:hover { background:#4f46e5; transform:translateY(-1px); }
-    .msg-error { background:#3d1a1a; color:#fca5a5; border:1px solid var(--red); padding:12px; border-radius:8px; font-size:13px; margin-bottom:16px; }
-    .admin-hint { text-align:center; margin-top:16px; font-size:12px; color:var(--text-muted); background:var(--accent-soft); border:1px solid rgba(99,102,241,.2); border-radius:8px; padding:10px; }
+    .form-group { margin-bottom:20px; }
+    .form-label { display:block; font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
+    .form-control { 
+      width:100%; background:rgba(0,0,0,0.2); border:1.5px solid var(--border); 
+      border-radius:12px; padding:14px 16px; color:var(--text); font-family:'DM Sans',sans-serif; 
+      font-size:15px; outline:none; transition:all .2s; 
+    }
+    .form-control:focus { border-color:var(--accent); background:rgba(0,0,0,0.4); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .submit-btn { width:100%; padding:16px; background:var(--accent); color:#fff; border:none; border-radius:12px; font-family:'Sora',sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:all .2s; margin-top:8px; }
+    .submit-btn:hover { background:#4f46e5; transform:translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,0.3); }
+    .msg-error { background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); padding:14px; border-radius:10px; font-size:13px; margin-bottom:20px; }
+    .admin-hint { text-align:center; margin-top:20px; font-size:12px; color:var(--text-muted); background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px; padding:12px; }
     .admin-hint strong { color:var(--accent); }
   </style>
 </head>
 <body>
+<canvas id="neural-canvas"></canvas>
 <div class="login-wrap">
   <div class="logo-row">
     <div class="logo-icon">🔧</div>
@@ -66,5 +112,53 @@
     </div>
   </div>
 </div>
+</div>
+
+<script>
+  (function initNeuralBackground() {
+    const canvas = document.getElementById('neural-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, particles = [];
+    const count = 500, speed = 1, color = "#6366f1", trail = 0.15;
+    let mouse = { x: -1000, y: -1000 };
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * width; this.y = Math.random() * height;
+        this.vx = 0; this.vy = 0; this.age = 0; this.life = Math.random() * 200 + 100;
+      }
+      update() {
+        const a = (Math.cos(this.x * 0.005) + Math.sin(this.y * 0.005)) * Math.PI;
+        this.vx += Math.cos(a) * 0.2 * speed; this.vy += Math.sin(a) * 0.2 * speed;
+        const dx = mouse.x - this.x, dy = mouse.y - this.y, d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 150) { const f = (150 - d) / 150; this.vx -= dx * f * 0.05; this.vy -= dy * f * 0.05; }
+        this.x += this.vx; this.y += this.vy; this.vx *= 0.95; this.vy *= 0.95;
+        this.age++; if (this.age > this.life) this.reset();
+        if (this.x < 0) this.x = width; if (this.x > width) this.x = 0;
+        if (this.y < 0) this.y = height; if (this.y > height) this.y = 0;
+      }
+      draw() {
+        ctx.globalAlpha = 1 - Math.abs((this.age / this.life) - 0.5) * 2;
+        ctx.fillStyle = color; ctx.fillRect(this.x, this.y, 1.5, 1.5);
+      }
+    }
+    function resize() {
+      width = window.innerWidth; height = window.innerHeight;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = width * dpr; canvas.height = height * dpr;
+      ctx.scale(dpr, dpr); canvas.style.width = width+'px'; canvas.style.height = height+'px';
+      particles = []; for (let i = 0; i < count; i++) particles.push(new Particle());
+    }
+    function anim() {
+      ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${trail})`; ctx.fillRect(0,0,width,height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(anim);
+    }
+    window.addEventListener('resize', resize);
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    resize(); anim();
+  })();
+</script>
 </body>
 </html>
